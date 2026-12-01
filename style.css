@@ -90,3 +90,8 @@ body{background:#fff}
 }
 .lock #b-settings,.lock #b-comm-edit{display:none!important} /* состав комиссий менять на странице нельзя (COMM_LOCKED в app.js) */
 .imgfail{border:1px dashed #b3261e;border-radius:8px;padding:12px;margin:4px 0 12px;color:#b3261e;cursor:pointer;font-size:14px}
+/* вкладки вверху страницы, как в браузере */
+.tabs{display:flex;gap:2px;align-items:flex-end;border-bottom:1px solid var(--line);margin:0 0 16px;padding:0 4px;overflow-x:auto}
+.tab{font-family:inherit;font-size:14px;white-space:nowrap;padding:9px 18px;margin-bottom:-1px;border:1px solid transparent;border-bottom:none;border-radius:10px 10px 0 0;background:transparent;color:#4a635b;cursor:pointer}
+.tab:hover{background:rgba(0,104,72,.08)}
+.tab.on{background:#fff;border-color:var(--line);border-bottom:1px solid #fff;color:var(--g);font-weight:bold;cursor:default}

@@ -15,6 +15,12 @@
 <img class="bgimg" src="img/bg.jpg" alt="">
 <div class="wrap">
 
+<!-- ВКЛАДКИ -->
+<div class="tabs noprint adm" id="tabs">
+  <button type="button" class="tab on" id="tab-home">Главная</button>
+  <button type="button" class="tab" id="tab-reg">Результаты проверок и протоколы</button>
+</div>
+
 <!-- СТАРТ -->
 <section id="s-start" class="noprint">
   <h1>Проверка знаний по БДД</h1>
@@ -50,7 +56,6 @@
         <p class="hint" id="lnk-hint">Ссылка содержит подразделение, комиссию, билет и число допустимых ошибок. Отправьте её водителю: он вводит только ФИО.</p>
       </div>
     </div>
-    <div class="adm" style="margin-top:10px"><button class="btn sec small" id="b-reg">📋 Результаты проверок и протоколы</button></div>
     <p class="hint adm" id="reg-info"></p>
   </div>
 </section>
@@ -143,7 +148,7 @@
 </div>
 <script src="config.js"></script>
 <script>/* comissions.js грузится заново примерно раз в минуту, поэтому после правки файла ничего менять в index.html не нужно */document.write('<script src="comissions.js?t='+Math.floor(Date.now()/60000)+'"><\/script>');</script>
-<script src="data.js?v=15"></script>
+<script src="data.js?v=14"></script>
 <script src="app.js?v=18"></script>
 </body>
 </html>

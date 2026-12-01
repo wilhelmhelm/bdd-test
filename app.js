@@ -56,7 +56,9 @@ function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cl
 function pad(n){return (n<10?'0':'')+n}
 function fmtDate(iso){var p=iso.split('-');return p[2]+'.'+p[1]+'.'+p[0]}
 function fmtTime(d){return pad(d.getHours())+':'+pad(d.getMinutes())}
-function show(id){['s-start','s-set','s-test','s-res','s-reg'].forEach(function(x){$(x).classList.toggle('hidden',x!==id)});window.scrollTo(0,0)}
+function show(id){['s-start','s-set','s-test','s-res','s-reg'].forEach(function(x){$(x).classList.toggle('hidden',x!==id)});
+  var tb=$('tabs');if(tb){tb.classList.toggle('hidden',id==='s-test'||id==='s-res');$('tab-home').classList.toggle('on',id!=='s-reg');$('tab-reg').classList.toggle('on',id==='s-reg')} /* полоса вкладок: скрыта во время теста и на протоколе */
+  window.scrollTo(0,0)}
 function clean(s){return String(s==null?'':s).replace(/\s+/g,' ').trim()}
 function b64e(t){return btoa(encodeURIComponent(t).replace(/%([0-9A-F]{2})/g,function(m,h){return String.fromCharCode(parseInt(h,16))})).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function b64d(x){x=x.replace(/-/g,'+').replace(/_/g,'/');while(x.length%4)x+='=';return decodeURIComponent(atob(x).split('').map(function(c){return '%'+('00'+c.charCodeAt(0).toString(16)).slice(-2)}).join(''))}
@@ -154,7 +156,7 @@ function renderComm(){
     var lab=el('label','chk');var cb=document.createElement('input');cb.type='checkbox';cb.checked=true;cb.value=m.i;
     lab.appendChild(cb);lab.appendChild(el('span',null,m.n+(m.p?' — '+m.p:'')));box.appendChild(lab);
   });
-  $('comm-src').textContent=!ms.length?'':own?(COMM_LOCKED?'Состав для этой колонны задан в файле comissions.js.':'Состав сохранён для этой колонны.'):unit?'Для этой колонны свой состав не задан, подставлен общий.':'Показан общий состав.';
+  $('comm-src').textContent=!ms.length?'':own?(COMM_LOCKED?'Для изменения состава комиссии обратитесь к администратору.':'Состав сохранён для этой колонны.'):unit?'Для этой колонны свой состав не задан, подставлен общий.':'Показан общий состав.';
 }
 function refreshStart(){
   var sel=$('unit');sel.innerHTML='';
@@ -479,13 +481,19 @@ function regGet(akey,q,col){
   });
 }
 function rg(row,name){var i=REG.h[name];return i==null?'':String(row[i]==null?'':row[i])}
+/* соответствие записи выбранной колонне: точное название, а у основной колонны ещё и её зерновозы («№7» включает «№7 (зерновозы)») */
+function colMatch(unit,col){
+  function n(s){return String(s==null?'':s).toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ').trim()}
+  var u=n(unit),c=n(col);
+  return u===c||(u.indexOf(c)===0&&/^\(зерновоз[а-я]*\)$/.test(u.slice(c.length).trim()));
+}
 function renderList(){
   var f=clean($('rflt').value).toLowerCase(),cf=$('rcol').value,tb=$('rtab');tb.innerHTML='';
   var hd=el('tr');['Дата','ФИО','Подразд.','Билет','Итог',''].forEach(function(h){hd.appendChild(el('th',null,h))});tb.appendChild(hd);
   var shown=0;
   REG.rows.forEach(function(row){
     var fio=rg(row,'ФИО'),unit=rg(row,'Автоколонна / подразделение');
-    if(cf&&unit.trim().toLowerCase()!==cf.toLowerCase())return; /* фильтр по автоколонне (точное совпадение) */
+    if(cf&&!colMatch(unit,cf))return; /* фильтр по автоколонне */
     if(f&&(fio+' '+unit).toLowerCase().indexOf(f)<0)return;
     var res=rg(row,'Результат'),tr=el('tr');
     tr.appendChild(el('td',null,rg(row,'Дата тестирования')||rg(row,'Отправлено').slice(0,10)));
@@ -494,12 +502,14 @@ function renderList(){
     var td=el('td'),bt=el('button','btn small','Протокол');bt.onclick=function(){openRowProtocol(row)};td.appendChild(bt);tr.appendChild(td);
     tb.appendChild(tr);shown++;
   });
-  var M=REG.meta,cn=cf?cf.replace(/^Автотранспортное подразделение,\s*/,''):'',warn=false,msg;
+  var M=REG.meta,cn=cf?$('rcol').options[$('rcol').selectedIndex].textContent:'',warn=false,msg;
   if(M&&(M.q||M.col)&&M.colOk!==false){
     var pp=[];if(M.q)pp.push('запрос «'+M.q+'»');if(cn)pp.push(cn);
     msg='Найдено ('+pp.join(', ')+'): '+M.total+(M.total>REG.rows.length?' (показаны '+REG.rows.length+' самых новых; уточните запрос)':'')+(shown!==REG.rows.length?' · после фильтра: '+shown:'');
   }else if(cf&&M&&M.colOk===false){
-    warn=true;msg='Скрипт таблицы пока не умеет фильтровать по автоколонне, поэтому показаны только записи из загруженных последних ('+shown+' из '+REG.rows.length+'). Чтобы фильтр работал по всей таблице, замените функцию doGet на новую (файл doGet_new.gs) и разверните новую версию.';
+    warn=true;msg=M.serverCol
+      ?'Скрипт таблицы обновлён не полностью: у этой колонны есть зерновозы, а скрипт их не включает (показано: '+shown+'). Замените функцию doGet на новую (файл doGet_new.gs) и разверните новую версию.'
+      :'Скрипт таблицы пока не умеет фильтровать по автоколонне, поэтому показаны только записи из загруженных последних ('+shown+' из '+REG.rows.length+'). Чтобы фильтр работал по всей таблице, замените функцию doGet на новую (файл doGet_new.gs) и разверните новую версию.';
   }else{
     msg='Показано: '+shown+' из '+REG.rows.length+' (последние записи)'+(cn?' · '+cn:'');
   }
@@ -529,12 +539,15 @@ function openRowProtocol(row){
   $('reg-status').textContent='';$('b-new').classList.add('hidden');$('b-back').classList.remove('hidden');
   show('s-res');
 }
-$('b-reg').onclick=function(){try{$('akey').value=localStorage.getItem(AK)||''}catch(e){}show('s-reg')};
+$('tab-reg').onclick=function(){if(!$('s-reg').classList.contains('hidden'))return;try{$('akey').value=localStorage.getItem(AK)||''}catch(e){}show('s-reg')};
+$('tab-home').onclick=function(){if($('s-start').classList.contains('hidden'))show('s-start')};
 $('b-reg-back').onclick=function(){show('s-start')};
 $('b-back').onclick=function(){show('s-reg')};
 $('rflt').oninput=renderList;
 (function(){var s=$('rcol'),o=document.createElement('option');o.value='';o.textContent='Все автоколонны';s.appendChild(o);
-  COLS.forEach(function(c){var x=document.createElement('option');x.value=c;x.textContent=c.replace(/^Автотранспортное подразделение,\s*/,'');s.appendChild(x)})})();
+  COLS.forEach(function(c){var x=document.createElement('option');x.value=c;var t=c.replace(/^Автотранспортное подразделение,\s*/,'');
+    if(COLS.some(function(g){return g!==c&&colMatch(g,c)}))t+=' + зерновозы'; /* у основной колонны в фильтр входят и зерновозы */
+    x.textContent=t;s.appendChild(x)})})();
 $('rcol').onchange=function(){loadReg(REG.meta&&REG.meta.q?REG.meta.q:'')}; /* смена колонны повторяет последний запрос (список или поиск) уже с новой колонной */
 function loadReg(q){
   var k=$('akey').value.trim(),m=$('reg-msg'),col=$('rcol').value;
@@ -545,7 +558,7 @@ function loadReg(q){
     if(!d||d.error){m.textContent=d&&d.error==='denied'?'Неверный ключ администратора.':'Ошибка ответа сервера.';m.style.color='#b3261e';return}
     if(q&&d.search!==true){m.textContent='Скрипт таблицы пока не поддерживает поиск: замените функцию doGet на новую и разверните новую версию (Развернуть → Управление развёртываниями → Новая версия).';m.style.color='#b3261e';return}
     try{localStorage.setItem(AK,k)}catch(e){}
-    try{REG.h={};(d.headers||[]).forEach(function(h,i){REG.h[h]=i});REG.rows=d.rows||[];REG.meta=(q||col)?{q:q,col:col,colOk:!col||d.col===col,total:d.total==null?(d.rows||[]).length:d.total}:null;renderList()}
+    try{REG.h={};(d.headers||[]).forEach(function(h,i){REG.h[h]=i});REG.rows=d.rows||[];REG.meta=(q||col)?{q:q,col:col,serverCol:!col||d.col===col,colOk:!col||(d.col===col&&(d.colv>=2||!COLS.some(function(g){return g!==col&&colMatch(g,col)}))),total:d.total==null?(d.rows||[]).length:d.total}:null;renderList()}
     catch(e){m.textContent='Данные получены, но не отобразились: '+e.message;m.style.color='#b3261e'}
   }).catch(function(e){
     var c=e&&e.code,msg;
