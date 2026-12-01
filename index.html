@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Play:wght@400;700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 <img class="bgimg" src="img/bg.jpg" alt="">
@@ -39,7 +39,7 @@
     <div class="acts" style="margin-top:4px"><button class="btn sec small" id="b-comm-edit">✎ Изменить состав для этой колонны</button></div>
     <p class="hint" id="comm-src"></p>
     <div class="row">
-      <div><label for="maxerr">Допустимо ошибок для зачёта</label><input type="number" id="maxerr" min="0" max="20" value="1"></div>
+      <div><label for="maxerr">Допустимо ошибок для зачёта</label><input type="number" id="maxerr" min="0" max="20" value="3" readonly class="locked" title="Значение задано администратором и одинаково для всех"></div>
       <div></div>
     </div>
     </div>
@@ -149,6 +149,6 @@
 <script src="config.js"></script>
 <script>/* comissions.js грузится заново примерно раз в минуту, поэтому после правки файла ничего менять в index.html не нужно */document.write('<script src="comissions.js?t='+Math.floor(Date.now()/60000)+'"><\/script>');</script>
 <script src="data.js?v=14"></script>
-<script src="app.js?v=18"></script>
+<script src="app.js?v=19"></script>
 </body>
 </html>

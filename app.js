@@ -2,6 +2,9 @@ var REG_URL = 'https://script.google.com/macros/s/AKfycbxCXToB7eu_yq8T6v0mwWOtoN
 /* true — состав комиссий задаётся ТОЛЬКО в файле comissions.js: на странице его нельзя изменить, кнопки «Настройки» и «Изменить состав» скрыты, сохранённое в браузерах игнорируется. false — вернуть ручное редактирование. */
 var COMM_LOCKED = true;
 var REG_KEY = 'I01a1kfzUSBSUKdVgdLgx';
+/* ДОПУСТИМОЕ ЧИСЛО ОШИБОК для зачёта — одно значение для всех сотрудников и всех ссылок; поле на главной страницы заблокировано.
+   Чтобы изменить: поменяйте число здесь и увеличьте ?v= у app.js в index.html (см. README). Уже сохранённые в реестре результаты не меняются. */
+var MAX_ERR = 3;
 var LOGO = 'img/logo.png';
 
 var L='абвгде';
@@ -105,7 +108,7 @@ function applyRemote(){
   for(var i=0;i<5;i++){var x=REMOTE.m[i]||{};CFG.members.push({n:clean(x.n),p:clean(x.p)})}
 }
 function afterRemote(){
-  $('unit').value=REMOTE.u;$('tk').value=String(REMOTE.t||0);$('maxerr').value=REMOTE.e;
+  $('unit').value=REMOTE.u;$('tk').value=String(REMOTE.t||0);$('maxerr').value=MAX_ERR; /* число ошибок из ссылки игнорируется: действует единое значение MAX_ERR */
   document.querySelector('#s-start .sub').textContent='Подразделение: '+REMOTE.u;
 }
 function remoteDone(ok,wrong,n){
@@ -259,6 +262,7 @@ $('b-imp').onclick=function(){
     CFG.members=PRE?cp5(PRE.members):blank5();CFG.comm={};
     if(PRE&&PRE.comm)COLS.forEach(function(c){if(hasAny(PRE.comm[c]))CFG.comm[c]=cp5(PRE.comm[c])});
   }
+  (function(){var f=$('maxerr');f.value=MAX_ERR;f.readOnly=true;f.classList.add('locked');f.title='Значение задано администратором и одинаково для всех'})(); /* поле числа ошибок заблокировано */
   CFG.columns=COLS.slice();
   if(REMOTE)applyRemote();
   refreshStart();
@@ -273,7 +277,7 @@ $('b-link').onclick=function(){
   if(!unit){$('e-start').textContent='Для ссылки выберите автоколонну.';return}
   if(!comm.length){$('e-start').textContent='Для ссылки отметьте хотя бы одного члена комиссии.';return}
   $('e-start').textContent='';
-  var me=parseInt($('maxerr').value,10);if(isNaN(me)||me<0)me=0;
+  var me=MAX_ERR;
   var o={u:unit,m:comm,e:me,t:parseInt($('tk').value,10)||0};
   var base=location.href.split('#')[0],ui=PRE?COLS.indexOf(unit):-1,mi=[];
   var shortOk=PRE&&ui>=0&&sameList(presetList(unit),lst); /* короткая ссылка хранит лишь номера людей из config.js, поэтому годится только если состав там такой же */
@@ -297,7 +301,7 @@ $('b-start').onclick=function(){
   if(fio.split(' ').length<2){$('e-start').textContent='Введите ФИО полностью (фамилия и имя).';$('fio').focus();return}
   if(!dt){$('e-start').textContent='Укажите дату тестирования.';return}
   if(!comm.length){$('e-start').textContent='Отметьте хотя бы одного члена комиссии (состав задаётся в «Настройках»).';return}
-  var me=parseInt($('maxerr').value,10); if(isNaN(me)||me<0)me=0;
+  var me=MAX_ERR;
   var sel=parseInt($('tk').value,10);
   var t=sel?DATA.filter(function(x){return x.n===sel})[0]:DATA[Math.floor(Math.random()*DATA.length)];
   CFG.lastCol=unit;saveCfg();
